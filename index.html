@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="vi" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản Lý Điểm Cộng</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    html, body, * {
+      font-family: 'Noto Sans', 'Arial', 'Helvetica', sans-serif !important;
+    }
+    .subject-card {
+      transition: all 0.3s ease;
+    }
+    .subject-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+    .record-item {
+      transition: all 0.2s ease;
+    }
+    .record-item:hover {
+      background: #f8f9fa !important;
+    }
+    .delete-btn {
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .record-item:hover .delete-btn {
+      opacity: 1;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #c1c1c1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #a1a1a1;
+    }
+    .subject-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+    }
+    .checkbox-container {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 2px solid #e5e7eb;
+    }
+    .checkbox-container:hover {
+      background: #f9fafb;
+      border-color: #667eea;
+    }
+    .checkbox-container.selected {
+      background: #eff6ff;
+      border-color: #3b82f6;
+    }
+    .checkbox-container.hidden {
+      display: none;
+    }
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.75rem;
+      max-height: 400px;
+      overflow-y: auto;
+      padding: 0.5rem;
+      background: #f9fafb;
+      border-radius: 12px;
+    }
+    @keyframes pulse-glow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+    .pulse-text {
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app-container" class="h-full w-full overflow-auto" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+   <div class="min-h-full p-4 md:p-6"><!-- Header -->
+    <header class="text-center mb-4 md:mb-6">
+     <h1 id="main-title" class="text-2xl md:text-4xl font-bold text-white mb-2 drop-shadow-lg">📚 Quản Lý Điểm Cộng</h1>
+     <p id="subtitle" class="text-white font-semibold text-sm md:text-lg mb-1 drop-shadow">Bạn làm được tôi sẽ làm được, bạn thành công tôi sẽ thành công!</p>
+    </header><!-- Class Banner -->
+    <div class="max-w-3xl mx-auto mb-4 md:mb-6">
+     <div class="bg-white bg-opacity-20 backdrop-blur-sm rounded-2xl p-4 md:p-6 shadow-xl text-center">
+      <h2 class="text-xl md:text-3xl font-black text-white mb-2 md:mb-3 drop-shadow-lg tracking-wide">LỚP 11A1</h2>
+      <p class="text-base md:text-2xl font-black text-yellow-300 drop-shadow-lg pulse-text">QUYẾT TÂM! QUYẾT TÂM! QUYẾT TÂM!</p>
+     </div>
+    </div><!-- View Toggle Buttons -->
+    <div class="max-w-3xl mx-auto mb-4 md:mb-6 flex flex-col md:flex-row gap-2 md:gap-4"><button id="view-input-btn" class="flex-1 px-4 py-3 md:px-6 md:py-4 rounded-xl font-bold text-sm md:text-base transition-all shadow-lg" style="background: rgba(255,255,255,0.3); color: white;"> + Nhập Điểm </button> <button id="view-student-btn" class="flex-1 px-4 py-3 md:px-6 md:py-4 rounded-xl font-bold text-sm md:text-base transition-all shadow-lg" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;"> Xem Theo Học Sinh </button> <button id="export-excel-btn" class="flex-1 px-4 py-3 md:px-6 md:py-4 rounded-xl font-bold text-sm md:text-base transition-all shadow-lg" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white;"> Xuất Excel </button>
+    </div><!-- Input View -->
+    <div id="input-view" class="max-w-5xl mx-auto" style="display: none;"><!-- Password Protection -->
+     <div id="password-gate" class="rounded-xl md:rounded-2xl p-6 md:p-8 shadow-lg mb-4 md:mb-6 text-center" style="background: #ffffff;">
+      <div class="mb-6">
+       <div class="w-16 h-16 md:w-20 md:h-20 mx-auto mb-4 rounded-full flex items-center justify-center text-3xl md:text-4xl font-black text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        🔒
+       </div>
+       <h2 class="text-xl md:text-2xl font-bold mb-2" style="color: #1a1a2e;">Yêu Cầu Mật Khẩu</h2>
+       <p class="text-sm md:text-base" style="color: #666;">Nhập mật khẩu để truy cập chức năng nhập điểm</p>
+      </div>
+      <div class="max-w-sm mx-auto"><input type="password" id="password-input" class="w-full px-4 py-3 md:px-5 md:py-4 rounded-xl border-3 focus:outline-none focus:ring-3 transition-all text-base md:text-lg font-semibold text-center mb-4" style="border-color: #667eea; color: #1a1a2e;" placeholder="Nhập mật khẩu..."> <button id="unlock-btn" class="w-full px-6 py-3 md:px-8 md:py-4 rounded-xl font-bold text-white text-base md:text-lg transition-all shadow-lg hover:shadow-xl transform hover:scale-105" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"> Mở Khóa </button>
+       <div id="password-error" class="mt-4 text-sm font-bold" style="color: #f5576c; display: none;">
+        ❌ Mật khẩu không đúng!
+       </div>
+      </div>
+     </div>
+     <div id="input-form-container" style="display: none;">
+      <div class="rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg mb-4 md:mb-6" style="background: #ffffff;">
+       <h2 class="text-xl md:text-2xl font-bold mb-4 md:mb-6" style="color: #1a1a2e;">+ Nhập Điểm Cộng Nhiều Học Sinh</h2>
+       <form id="points-form"><!-- Student Selection -->
+        <div class="mb-5"><label class="block font-bold mb-3 text-base md:text-lg" style="color: #1a1a2e;">Chọn học sinh (có thể chọn nhiều)</label> <!-- Search Box -->
+         <div class="mb-4"><input type="text" id="student-search" class="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 transition-all text-base" style="border-color: #667eea; color: #1a1a2e;" placeholder="Tìm theo số thứ tự hoặc tên học sinh...">
+         </div><!-- Selected Count -->
+         <div class="mb-3"><span class="inline-block px-4 py-2 rounded-lg font-bold text-sm" style="background: #eff6ff; color: #667eea;"> Đã chọn: <span id="selected-count">0</span> học sinh </span>
+         </div>
+         <div class="student-grid" id="student-checkboxes"><!-- Student checkboxes will be rendered here -->
+         </div>
+        </div><!-- Subject Selection -->
+        <div class="mb-5"><label class="block font-bold mb-3 text-base md:text-lg" style="color: #1a1a2e;">Môn học</label>
+         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4"><button type="button" class="subject-btn px-4 py-3 md:px-6 md:py-4 rounded-xl font-bold text-base md:text-lg transition-all" style="border: 3px solid #f093fb; background: white; color: #f093fb;" data-subject="Văn"> Văn </button> <button type="button" class="subject-btn px-4 py-3 md:px-6 md:py-4 rounded-xl font-bold text-base md:text-lg transition-all" style="border: 3px solid #4facfe; background: white; color: #4facfe;" data-subject="Hóa"> Hóa </button> <button type="button" class="subject-btn px-4 py-3 md:px-6 md:py-4 rounded-xl font-bold text-base md:text-lg transition-all" style="border: 3px solid #43e97b; background: white; color: #43e97b;" data-subject="Lý"> Lý </button> <button type="button" class="subject-btn px-4 py-3 md:px-6 md:py-4 rounded-xl font-bold text-base md:text-lg transition-all" style="border: 3px solid #ff6b6b; background: white; color: #ff6b6b;" data-subject="Sinh"> Sinh </button>
+         </div>
+        </div><!-- Points Input -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+         <div><label for="points-input" class="block font-bold mb-2 text-sm md:text-base" style="color: #1a1a2e;">Điểm cộng</label> <input type="number" id="points-input" step="any" class="w-full px-4 py-3 md:px-5 md:py-4 rounded-xl border-3 focus:outline-none focus:ring-3 transition-all text-base md:text-lg font-semibold" style="border-color: #667eea; color: #1a1a2e;" placeholder="Nhập điểm bất kỳ...">
+         </div>
+         <div><label for="date-input" class="block font-bold mb-2 text-sm md:text-base" style="color: #1a1a2e;">Ngày cộng điểm</label> <input type="date" id="date-input" class="w-full px-4 py-3 md:px-5 md:py-4 rounded-xl border-3 focus:outline-none focus:ring-3 transition-all text-base md:text-lg font-semibold" style="border-color: #667eea; color: #1a1a2e;">
+         </div>
+        </div><!-- Note Input -->
+        <div class="mb-6"><label for="note-input" class="block font-bold mb-2 text-sm md:text-base" style="color: #1a1a2e;">Ghi chú (tùy chọn)</label> <textarea id="note-input" rows="3" class="w-full px-4 py-3 md:px-5 md:py-4 rounded-xl border-3 focus:outline-none focus:ring-3 transition-all text-sm md:text-base" style="border-color: #667eea; color: #1a1a2e;" placeholder="Nhập ghi chú..."></textarea>
+        </div><button type="submit" id="submit-btn" class="w-full px-6 py-4 md:px-8 md:py-5 rounded-xl font-bold text-white text-base md:text-xl transition-all shadow-lg hover:shadow-xl transform hover:scale-105" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);"> Lưu Điểm Cộng </button>
+       </form>
+      </div>
+     </div>
+    </div><!-- Student View -->
+    <div id="student-view" class="max-w-6xl mx-auto"><!-- Student Selector -->
+     <div class="rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg mb-4 md:mb-6" style="background: #ffffff;"><label class="block font-bold mb-3 text-base md:text-lg" style="color: #1a1a2e;">Chọn học sinh</label> <!-- Search Box for Student View -->
+      <div class="mb-4"><input type="text" id="student-view-search" class="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 transition-all text-base" style="border-color: #667eea; color: #1a1a2e;" placeholder="Tìm theo số thứ tự hoặc tên học sinh...">
+      </div><select id="student-filter" class="w-full px-4 py-3 md:px-5 md:py-4 rounded-xl border-3 focus:outline-none focus:ring-3 transition-all font-semibold text-sm md:text-base" style="border-color: #667eea; color: #1a1a2e;"> <option value="">-- Chọn học sinh --</option> </select>
+     </div><!-- Student Details -->
+     <div id="student-details" style="display: none;"><!-- Summary Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 mb-4 md:mb-6">
+       <div class="rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg text-center" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <div class="text-3xl md:text-4xl font-bold text-white" id="total-all-points">
+         0
+        </div>
+        <div class="text-xs md:text-sm text-white font-bold mt-1">
+         Tổng Điểm
+        </div>
+       </div>
+       <div class="rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg text-center" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+        <div class="text-3xl md:text-4xl font-bold text-white" id="total-van">
+         0
+        </div>
+        <div class="text-xs md:text-sm text-white font-bold mt-1">
+         Văn
+        </div>
+       </div>
+       <div class="rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg text-center" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+        <div class="text-3xl md:text-4xl font-bold text-white" id="total-hoa">
+         0
+        </div>
+        <div class="text-xs md:text-sm text-white font-bold mt-1">
+         Hóa
+        </div>
+       </div>
+       <div class="rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg text-center" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+        <div class="text-3xl md:text-4xl font-bold text-white" id="total-ly">
+         0
+        </div>
+        <div class="text-xs md:text-sm text-white font-bold mt-1">
+         Lý
+        </div>
+       </div>
+       <div class="rounded-xl md:rounded-2xl p-4 md:p-6 shadow-lg text-center" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);">
+        <div class="text-3xl md:text-4xl font-bold text-white" id="total-sinh">
+         0
+        </div>
+        <div class="text-xs md:text-sm text-white font-bold mt-1">
+         Sinh
+        </div>
+       </div>
+      </div><!-- Subject Details -->
+      <div class="space-y-4 md:space-y-5"><!-- Văn -->
+       <div class="subject-card rounded-xl md:rounded-2xl p-4 md:p-7 shadow-lg" style="background: #ffffff;">
+        <div class="flex items-center gap-3 md:gap-5 mb-4 md:mb-5 pb-3 md:pb-4 border-b-2" style="border-color: #f093fb;">
+         <div class="subject-icon text-2xl md:text-3xl font-black text-white" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+          V
+         </div>
+         <div class="flex-1">
+          <h3 class="text-xl md:text-3xl font-bold" style="color: #1a1a2e;">Môn Văn</h3>
+          <p class="text-xs md:text-base font-bold mt-1" style="color: #f093fb;"><span id="van-count">0</span> lần • Tổng: <span id="van-points">0</span> điểm</p>
+         </div>
+        </div>
+        <div id="van-records" class="space-y-2"></div>
+       </div><!-- Hóa -->
+       <div class="subject-card rounded-xl md:rounded-2xl p-4 md:p-7 shadow-lg" style="background: #ffffff;">
+        <div class="flex items-center gap-3 md:gap-5 mb-4 md:mb-5 pb-3 md:pb-4 border-b-2" style="border-color: #4facfe;">
+         <div class="subject-icon text-2xl md:text-3xl font-black text-white" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+          H
+         </div>
+         <div class="flex-1">
+          <h3 class="text-xl md:text-3xl font-bold" style="color: #1a1a2e;">Môn Hóa</h3>
+          <p class="text-xs md:text-base font-bold mt-1" style="color: #4facfe;"><span id="hoa-count">0</span> lần • Tổng: <span id="hoa-points">0</span> điểm</p>
+         </div>
+        </div>
+        <div id="hoa-records" class="space-y-2"></div>
+       </div><!-- Lý -->
+       <div class="subject-card rounded-xl md:rounded-2xl p-4 md:p-7 shadow-lg" style="background: #ffffff;">
+        <div class="flex items-center gap-3 md:gap-5 mb-4 md:mb-5 pb-3 md:pb-4 border-b-2" style="border-color: #43e97b;">
+         <div class="subject-icon text-2xl md:text-3xl font-black text-white" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+          L
+         </div>
+         <div class="flex-1">
+          <h3 class="text-xl md:text-3xl font-bold" style="color: #1a1a2e;">Môn Lý</h3>
+          <p class="text-xs md:text-base font-bold mt-1" style="color: #43e97b;"><span id="ly-count">0</span> lần • Tổng: <span id="ly-points">0</span> điểm</p>
+         </div>
+        </div>
+        <div id="ly-records" class="space-y-2"></div>
+       </div><!-- Sinh -->
+       <div class="subject-card rounded-xl md:rounded-2xl p-4 md:p-7 shadow-lg" style="background: #ffffff;">
+        <div class="flex items-center gap-3 md:gap-5 mb-4 md:mb-5 pb-3 md:pb-4 border-b-2" style="border-color: #ff6b6b;">
+         <div class="subject-icon text-2xl md:text-3xl font-black text-white" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+          S
+         </div>
+         <div class="flex-1">
+          <h3 class="text-xl md:text-3xl font-bold" style="color: #1a1a2e;">Môn Sinh</h3>
+          <p class="text-xs md:text-base font-bold mt-1" style="color: #ff6b6b;"><span id="sinh-count">0</span> lần • Tổng: <span id="sinh-points">0</span> điểm</p>
+         </div>
+        </div>
+        <div id="sinh-records" class="space-y-2"></div>
+       </div>
+      </div>
+     </div><!-- Empty State -->
+     <div id="empty-student-state" class="text-center py-12 md:py-16 rounded-xl md:rounded-2xl shadow-lg" style="background: rgba(255,255,255,0.95);">
+      <div class="text-5xl md:text-7xl mb-4 md:mb-5">
+       👥
+      </div>
+      <h3 class="text-xl md:text-2xl font-bold mb-2" style="color: #1a1a2e;">Chọn học sinh để xem chi tiết</h3>
+      <p class="text-sm md:text-base" style="color: #666;">Chọn học sinh t    danh sách để xem điểm cộng của các môn</p>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Default config
+    const defaultConfig = {
+      main_title: '📚 Quản Lý Điểm Cộng',
+      subtitle: 'Bạn làm được tôi sẽ làm được, bạn thành công tôi sẽ thành công!',
+      background_color: '#667eea',
+      surface_color: '#ffffff',
+      text_color: '#1a1a2e',
+      primary_action_color: '#667eea',
+      secondary_action_color: '#f093fb',
+      font_family: 'Noto Sans',
+      font_size: 16
+    };
+
+    // State
+    let allRecords = [];
+    let selectedSubject = '';
+    let currentView = 'student';
+    let selectedStudents = new Set();
+    let isUnlocked = false;
+    const CORRECT_PASSWORD = '12345';
+
+    // Predefined student list
+    const studentList = [
+      'HUỲNH PHÚC AN',
+      'PHÙ LÝ GIA AN',
+      'LÊ THANH QUẾ ANH',
+      'NGUYỄN NGỌC TRÂM ANH',
+      'NGUYỄN HUỲNH GIA BẢO',
+      'VŨ HOÀNG GIA CÁT',
+      'TRẦN NGỌC MINH CHÂU',
+      'TR  N MINH DUY',
+      'NGUYỄN HOÀNG ĐẠT',
+      'NGÔ MINH ĐÔNG',
+      'NGUYỄN NGỌC ĐỨC',
+      'LÊ NGÂN HẠNH',
+      'PHẠM NGỌC HÂN',
+      'TÔ THUẬN HƯNG',
+      'NGUYỄN MINH KHANG',
+      'TRẦN ĐĂNG KHOA',
+      'VĂN BÙI ĐĂNG KHÔI',
+      'NGUYỄN HỒNG MỸ KIM',
+      'TRỊNH THỊ NGỌC LINH',
+      'NGUYỄN TIỂU LONG',
+      'NGUYỄN KHẮC HOÀNG MINH',
+      'LÊ NGUYỄN THẢO MY',
+      'TRƯƠNG GIA NGHI',
+      'NGUYỄN TRẦN NHÂN',
+      'NGUYỄN NGỌC BẢO NHI',
+      'TRƯƠNG GIA PHÁT',
+      'NGÔ GIA PHÚ',
+      'CAO MINH PHÚC',
+      'NGUYỄN MINH QUÂN',
+      'ĐOÀN NHẬT QUANG',
+      'VŨ THÁI TÂM',
+      'BÙI LÊ NHƯ THẢO',
+      'NGUYỄN TRỊNH THIÊN',
+      'LÂM HOÀNG GIA THUẬN',
+      'LƯU BẢO THY',
+      'VÕ MINH TRÍ',
+      'LÊ THỦY THIÊN TÚ',
+      'NGUYỄN CÁT TƯỜNG',
+      'TẤT TẤN VĨ',
+      'LÊ NGỌC TƯỜNG VY',
+      'NGUYỄN NGỌC HÀ VY',
+      'TRỊNH TUẤN VỸ',
+      'NGUYỄN THỊ THẢO YẾN'
+    ];
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Set today's date and update it automatically
+      updateDateInput();
+      
+      // Update date every minute to keep it current
+      setInterval(updateDateInput, 60000);
+
+      // Render student checkboxes
+      renderStudentCheckboxes();
+
+      // Initialize Data SDK
+      const initResult = await window.dataSdk.init({
+        onDataChanged(data) {
+          allRecords = data;
+          updateStudentFilter();
+          if (currentView === 'student') {
+            const selectedStudent = document.getElementById('student-filter').value;
+            if (selectedStudent) {
+              displayStudentDetails(selectedStudent);
+            }
+          }
+        }
+      });
+
+      if (!initResult.isOk) {
+        console.error('Failed to initialize data SDK');
+      }
+
+      // Initialize Element SDK
+      if (window.elementSdk) {
+        await window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities,
+          mapToEditPanelValues
+        });
+      }
+
+      setupEventListeners();
+    });
+
+    async function onConfigChange(config) {
+      const titleElement = document.getElementById('main-title');
+      const subtitleElement = document.getElementById('subtitle');
+      
+      if (titleElement) {
+        titleElement.textContent = config.main_title || defaultConfig.main_title;
+      }
+      if (subtitleElement) {
+        subtitleElement.textContent = config.subtitle || defaultConfig.subtitle;
+      }
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['main_title', config.main_title || defaultConfig.main_title],
+        ['subtitle', config.subtitle || defaultConfig.subtitle]
+      ]);
+    }
+
+    function updateDateInput() {
+      const today = new Date().toISOString().split('T')[0];
+      const dateInput = document.getElementById('date-input');
+      if (dateInput) {
+        dateInput.value = today;
+      }
+    }
+
+    function renderStudentCheckboxes() {
+      const container = document.getElementById('student-checkboxes');
+      container.innerHTML = studentList.map((student, index) => `
+        <label class="checkbox-container" data-student="${student}" data-index="${index + 1}">
+          <input type="checkbox" class="student-checkbox" value="${student}" style="width: 18px; height: 18px; cursor: pointer;">
+          <span class="text-sm font-semibold" style="color: #1a1a2e;">${index + 1}. ${student}</span>
+        </label>
+      `).join('');
+    }
+
+    function updateSelectedCount() {
+      document.getElementById('selected-count').textContent = selectedStudents.size;
+    }
+
+    function filterStudents(searchTerm) {
+      const containers = document.querySelectorAll('.checkbox-container');
+      const term = searchTerm.toLowerCase().trim();
+
+      containers.forEach(container => {
+        const student = container.dataset.student.toLowerCase();
+        const index = container.dataset.index;
+        
+        if (!term || student.includes(term) || index.includes(term)) {
+          container.classList.remove('hidden');
+        } else {
+          container.classList.add('hidden');
+        }
+      });
+    }
+
+    function setupEventListeners() {
+      // Password unlock
+      document.getElementById('unlock-btn').addEventListener('click', handlePasswordUnlock);
+      document.getElementById('password-input').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          handlePasswordUnlock();
+        }
+      });
+
+      // View toggle buttons
+      document.getElementById('view-input-btn').addEventListener('click', () => switchView('input'));
+      document.getElementById('view-student-btn').addEventListener('click', () => switchView('student'));
+
+      // Search functionality
+      const searchInput = document.getElementById('student-search');
+      searchInput.addEventListener('input', (e) => {
+        filterStudents(e.target.value);
+      });
+
+      // Student checkboxes
+      document.querySelectorAll('.student-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', (e) => {
+          const container = e.target.closest('.checkbox-container');
+          if (e.target.checked) {
+            selectedStudents.add(e.target.value);
+            container.classList.add('selected');
+          } else {
+            selectedStudents.delete(e.target.value);
+            container.classList.remove('selected');
+          }
+          updateSelectedCount();
+        });
+      });
+
+      // Subject buttons
+      document.querySelectorAll('.subject-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const subject = btn.dataset.subject;
+          const colors = {
+            'Văn': { bg: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', text: 'white', border: '#f093fb' },
+            'Hóa': { bg: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', text: 'white', border: '#4facfe' },
+            'Lý': { bg: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', text: 'white', border: '#43e97b' },
+            'Sinh': { bg: 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)', text: 'white', border: '#ff6b6b' }
+          };
+          
+          document.querySelectorAll('.subject-btn').forEach(b => {
+            const s = b.dataset.subject;
+            b.style.background = 'white';
+            b.style.color = colors[s].border;
+            b.style.border = `3px solid ${colors[s].border}`;
+          });
+          
+          btn.style.background = colors[subject].bg;
+          btn.style.color = colors[subject].text;
+          btn.style.border = `3px solid ${colors[subject].border}`;
+          selectedSubject = subject;
+        });
+      });
+
+      // Form submit
+      document.getElementById('points-form').addEventListener('submit', handleSubmit);
+
+      // Student filter
+      document.getElementById('student-filter').addEventListener('change', (e) => {
+        if (e.target.value) {
+          displayStudentDetails(e.target.value);
+        } else {
+          document.getElementById('student-details').style.display = 'none';
+          document.getElementById('empty-student-state').style.display = 'block';
+        }
+      });
+
+      // Student view search functionality
+      const studentViewSearch = document.getElementById('student-view-search');
+      studentViewSearch.addEventListener('input', (e) => {
+        const searchTerm = e.target.value.trim();
+        filterStudentDropdown(searchTerm);
+        
+        // Auto-select if exact number match
+        const numberMatch = parseInt(searchTerm);
+        if (!isNaN(numberMatch) && numberMatch >= 1 && numberMatch <= studentList.length) {
+          const student = studentList[numberMatch - 1];
+          document.getElementById('student-filter').value = student;
+          displayStudentDetails(student);
+        }
+      });
+
+      // Export Excel button
+      document.getElementById('export-excel-btn').addEventListener('click', exportToExcel);
+    }
+
+    function handlePasswordUnlock() {
+      const passwordInput = document.getElementById('password-input');
+      const errorDiv = document.getElementById('password-error');
+      const password = passwordInput.value;
+
+      if (password === CORRECT_PASSWORD) {
+        isUnlocked = true;
+        document.getElementById('password-gate').style.display = 'none';
+        document.getElementById('input-form-container').style.display = 'block';
+        passwordInput.value = '';
+        errorDiv.style.display = 'none';
+        showToast('✅ Mật khẩu đúng! Có thể nhập điểm.');
+      } else {
+        errorDiv.style.display = 'block';
+        passwordInput.value = '';
+        passwordInput.focus();
+        showToast('❌ Mật khẩu không đúng!');
+      }
+    }
+
+    function switchView(view) {
+      currentView = view;
+      
+      if (view === 'input') {
+        document.getElementById('input-view').style.display = 'block';
+        document.getElementById('student-view').style.display = 'none';
+        document.getElementById('view-input-btn').style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+        document.getElementById('view-input-btn').style.color = 'white';
+        document.getElementById('view-student-btn').style.background = 'rgba(255,255,255,0.3)';
+        document.getElementById('view-student-btn').style.color = 'white';
+        
+        // Reset password gate when switching to input view
+        if (!isUnlocked) {
+          document.getElementById('password-gate').style.display = 'block';
+          document.getElementById('input-form-container').style.display = 'none';
+          document.getElementById('password-input').value = '';
+          document.getElementById('password-error').style.display = 'none';
+        } else {
+          document.getElementById('password-gate').style.display = 'none';
+          document.getElementById('input-form-container').style.display = 'block';
+        }
+      } else {
+        document.getElementById('input-view').style.display = 'none';
+        document.getElementById('student-view').style.display = 'block';
+        document.getElementById('view-student-btn').style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+        document.getElementById('view-student-btn').style.color = 'white';
+        document.getElementById('view-input-btn').style.background = 'rgba(255,255,255,0.3)';
+        document.getElementById('view-input-btn').style.color = 'white';
+        updateStudentFilter();
+      }
+    }
+
+    function updateStudentFilter() {
+      const filterSelect = document.getElementById('student-filter');
+      const currentValue = filterSelect.value;
+      
+      // Show all students in the list
+      filterSelect.innerHTML = '<option value="">-- Chọn học sinh --</option>' +
+        studentList.map((name, index) => `<option value="${name}" data-index="${index + 1}">${index + 1}. ${name}</option>`).join('');
+      
+      if (currentValue && studentList.includes(currentValue)) {
+        filterSelect.value = currentValue;
+      }
+    }
+
+    function filterStudentDropdown(searchTerm) {
+      const filterSelect = document.getElementById('student-filter');
+      const term = searchTerm.toLowerCase().trim();
+      
+      if (!term) {
+        updateStudentFilter();
+        return;
+      }
+
+      const filteredStudents = studentList.filter((student, index) => {
+        const studentLower = student.toLowerCase();
+        const indexStr = String(index + 1);
+        return studentLower.includes(term) || indexStr.includes(term);
+      });
+
+      filterSelect.innerHTML = '<option value="">-- Chọn học sinh --</option>' +
+        filteredStudents.map((name, index) => {
+          const originalIndex = studentList.indexOf(name) + 1;
+          return `<option value="${name}">${originalIndex}. ${name}</option>`;
+        }).join('');
+    }
+
+    async function handleSubmit(e) {
+      e.preventDefault();
+
+      if (selectedStudents.size === 0) {
+        showToast('⚠️ Vui lòng chọn ít nhất một học sinh!');
+        return;
+      }
+
+      if (!selectedSubject) {
+        showToast('⚠️ Vui lòng chọn môn học!');
+        return;
+      }
+
+      const pointsValue = document.getElementById('points-input').value.trim();
+      if (!pointsValue) {
+        showToast('⚠️ Vui lòng nhập điểm cộng!');
+        return;
+      }
+
+      const points = parseFloat(pointsValue);
+      if (isNaN(points)) {
+        showToast('⚠️ Vui lòng nhập số hợp lệ!');
+        return;
+      }
+      const date = document.getElementById('date-input').value;
+      const note = document.getElementById('note-input').value.trim();
+
+      if (!date) {
+        showToast('⚠️ Vui lòng chọn ngày!');
+        return;
+      }
+
+      const totalRecordsNeeded = allRecords.length + selectedStudents.size;
+      if (totalRecordsNeeded > 999) {
+        showToast(`⚠️ Không đủ chỗ! Chỉ còn ${999 - allRecords.length} chỗ trống.`);
+        return;
+      }
+
+      const submitBtn = document.getElementById('submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.6';
+      submitBtn.innerHTML = '⏳ Đang l  u...';
+
+      let successCount = 0;
+      
+      for (const studentName of selectedStudents) {
+        const result = await window.dataSdk.create({
+          id: `${Date.now()}-${Math.random()}`,
+          studentName,
+          subject: selectedSubject,
+          points,
+          date,
+          note,
+          createdAt: new Date().toISOString()
+        });
+
+        if (result.isOk) {
+          successCount++;
+        }
+      }
+
+      submitBtn.disabled = false;
+      submitBtn.style.opacity = '1';
+      submitBtn.innerHTML = '💾 Lưu Điểm Cộng';
+
+      if (successCount === selectedStudents.size) {
+        showToast(`✅ Đã lưu điểm cho ${successCount} học sinh!`);
+        // Reset form
+        selectedStudents.clear();
+        document.querySelectorAll('.student-checkbox').forEach(cb => {
+          cb.checked = false;
+          cb.closest('.checkbox-container').classList.remove('selected');
+        });
+        updateSelectedCount();
+        document.getElementById('points-input').value = '';
+        document.getElementById('note-input').value = '';
+        document.getElementById('student-search').value = '';
+        filterStudents('');
+        document.querySelectorAll('.subject-btn').forEach(b => {
+          const subject = b.dataset.subject;
+          const colors = {
+            'Văn': '#f093fb',
+            'Hóa': '#4facfe',
+            'Lý': '#43e97b',
+            'Sinh': '#ff6b6b'
+          };
+          b.style.background = 'white';
+          b.style.color = colors[subject];
+          b.style.border = `3px solid ${colors[subject]}`;
+        });
+        selectedSubject = '';
+      } else {
+        showToast(`⚠️ Chỉ lưu được ${successCount}/${selectedStudents.size} học sinh!`);
+      }
+    }
+
+    function displayStudentDetails(studentName) {
+      const studentRecords = allRecords.filter(r => r.studentName === studentName);
+      
+      if (studentRecords.length === 0) {
+        document.getElementById('student-details').style.display = 'none';
+        document.getElementById('empty-student-state').style.display = 'block';
+        return;
+      }
+
+      document.getElementById('student-details').style.display = 'block';
+      document.getElementById('empty-student-state').style.display = 'none';
+
+      // Calculate totals
+      const vanRecords = studentRecords.filter(r => r.subject === 'Văn');
+      const hoaRecords = studentRecords.filter(r => r.subject === 'Hóa');
+      const lyRecords = studentRecords.filter(r => r.subject === 'Lý');
+      const sinhRecords = studentRecords.filter(r => r.subject === 'Sinh');
+
+      const vanTotal = vanRecords.reduce((sum, r) => sum + r.points, 0);
+      const hoaTotal = hoaRecords.reduce((sum, r) => sum + r.points, 0);
+      const lyTotal = lyRecords.reduce((sum, r) => sum + r.points, 0);
+      const sinhTotal = sinhRecords.reduce((sum, r) => sum + r.points, 0);
+      const totalAll = vanTotal + hoaTotal + lyTotal + sinhTotal;
+
+      // Update summary
+      document.getElementById('total-all-points').textContent = totalAll.toFixed(1);
+      document.getElementById('total-van').textContent = vanTotal.toFixed(1);
+      document.getElementById('total-hoa').textContent = hoaTotal.toFixed(1);
+      document.getElementById('total-ly').textContent = lyTotal.toFixed(1);
+      document.getElementById('total-sinh').textContent = sinhTotal.toFixed(1);
+
+      document.getElementById('van-count').textContent = vanRecords.length;
+      document.getElementById('van-points').textContent = vanTotal.toFixed(1);
+      document.getElementById('hoa-count').textContent = hoaRecords.length;
+      document.getElementById('hoa-points').textContent = hoaTotal.toFixed(1);
+      document.getElementById('ly-count').textContent = lyRecords.length;
+      document.getElementById('ly-points').textContent = lyTotal.toFixed(1);
+      document.getElementById('sinh-count').textContent = sinhRecords.length;
+      document.getElementById('sinh-points').textContent = sinhTotal.toFixed(1);
+
+      // Display records
+      displaySubjectRecords('van-records', vanRecords);
+      displaySubjectRecords('hoa-records', hoaRecords);
+      displaySubjectRecords('ly-records', lyRecords);
+      displaySubjectRecords('sinh-records', sinhRecords);
+    }
+
+    function displaySubjectRecords(containerId, records) {
+      const container = document.getElementById(containerId);
+      
+      if (records.length === 0) {
+        container.innerHTML = '<p class="text-sm md:text-base font-semibold" style="color: #999;">Chưa có điểm cộng cho môn này</p>';
+        return;
+      }
+
+      // Sort by date descending
+      const sorted = [...records].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      container.innerHTML = sorted.map(record => `
+        <div class="record-item p-3 md:p-4 rounded-xl" style="background: #f8f9fa; border-left: 4px solid #667eea;" data-record-id="${record.__backendId}">
+          <div class="flex items-start justify-between gap-2 md:gap-3">
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2 md:gap-3 mb-2">
+                <span class="font-bold text-base md:text-xl whitespace-nowrap" style="color: #f5576c;">+${record.points.toFixed(1)} điểm</span>
+                <span class="text-xs md:text-base font-semibold" style="color: #999;">${formatDate(record.date)}</span>
+              </div>
+              ${record.note ? `<p class="text-xs md:text-base" style="color: #666;">${record.note}</p>` : ''}
+            </div>
+            <button class="delete-btn px-2 md:px-3 py-1 md:py-2 rounded-lg text-xs md:text-sm font-bold text-white transition-all whitespace-nowrap flex-shrink-0" style="background: #f5576c;" onclick="deleteRecord('${record.__backendId}')">Xóa</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function deleteRecord(backendId) {
+      const record = allRecords.find(r => r.__backendId === backendId);
+      if (!record) return;
+
+      const recordElement = document.querySelector(`[data-record-id="${backendId}"]`);
+      if (!recordElement) return;
+
+      const deleteBtn = recordElement.querySelector('.delete-btn');
+      const originalText = deleteBtn.textContent;
+      
+      deleteBtn.textContent = 'Xác nhận?';
+      deleteBtn.style.opacity = '1';
+      
+      const confirmDelete = async () => {
+        const result = await window.dataSdk.delete(record);
+        if (result.isOk) {
+          showToast('✅ Đã xóa bản ghi!');
+        } else {
+          showToast('❌ Lỗi khi xóa!');
+        }
+        cleanup();
+      };
+      
+      const cancelDelete = () => {
+        deleteBtn.textContent = originalText;
+        cleanup();
+      };
+      
+      const cleanup = () => {
+        deleteBtn.removeEventListener('click', confirmDelete);
+        document.removeEventListener('click', cancelDelete);
+      };
+      
+      setTimeout(() => {
+        deleteBtn.addEventListener('click', confirmDelete);
+        document.addEventListener('click', cancelDelete);
+      }, 0);
+    }
+
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const year = date.getFullYear();
+      return `${day}/${month}/${year}`;
+    }
+
+    function showToast(message) {
+      const toast = document.createElement('div');
+      toast.textContent = message;
+      toast.style.cssText = `
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #1a1a2e;
+        color: white;
+        padding: 14px 28px;
+        border-radius: 12px;
+        font-weight: 700;
+        z-index: 9999;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        font-size: 15px;
+      `;
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function exportToExcel() {
+      if (allRecords.length === 0) {
+        showToast('⚠️ Chưa có dữ liệu để xuất!');
+        return;
+      }
+
+      // Create CSV content with UTF-8 BOM for Excel Vietnamese support
+      let csv = '\uFEFF'; // UTF-8 BOM
+      
+      // Export by subject
+      const subjects = ['V    n', 'Hóa', 'Lý', 'Sinh'];
+      
+      subjects.forEach(subject => {
+        const subjectRecords = allRecords.filter(r => r.subject === subject);
+        
+        if (subjectRecords.length > 0) {
+          csv += `\n=== MÔN ${subject.toUpperCase()} ===\n`;
+          csv += 'STT,Họ và Tên,Điểm Cộng,Ngày Cộng Điểm,Ghi Chú\n';
+          
+          // Sort by date descending
+          const sorted = [...subjectRecords].sort((a, b) => new Date(b.date) - new Date(a.date));
+          
+          sorted.forEach((record) => {
+            const studentIndex = studentList.indexOf(record.studentName) + 1;
+            const row = [
+              studentIndex,
+              `"${record.studentName}"`,
+              record.points.toFixed(1),
+              formatDate(record.date),
+              `"${record.note || ''}"`
+            ];
+            csv += row.join(',') + '\n';
+          });
+          
+          // Add subject total
+          const subjectTotal = subjectRecords.reduce((sum, r) => sum + r.points, 0);
+          csv += `\nTổng điểm môn ${subject}:,${subjectTotal.toFixed(1)}\n`;
+        }
+      });
+
+      // Add summary statistics
+      csv += '\n\n=== THỐNG KÊ TỔNG HỢP THEO HỌC SINH ===\n';
+      csv += 'STT,Họ và Tên,Tổng Điểm,Điểm Văn,Điểm Hóa,Điểm Lý,Điểm Sinh\n';
+
+      studentList.forEach((student, index) => {
+        const studentRecords = allRecords.filter(r => r.studentName === student);
+        if (studentRecords.length > 0) {
+          const vanTotal = studentRecords.filter(r => r.subject === 'Văn').reduce((sum, r) => sum + r.points, 0);
+          const hoaTotal = studentRecords.filter(r => r.subject === 'Hóa').reduce((sum, r) => sum + r.points, 0);
+          const lyTotal = studentRecords.filter(r => r.subject === 'Lý').reduce((sum, r) => sum + r.points, 0);
+          const sinhTotal = studentRecords.filter(r => r.subject === 'Sinh').reduce((sum, r) => sum + r.points, 0);
+          const total = vanTotal + hoaTotal + lyTotal + sinhTotal;
+          
+          csv += `${index + 1},"${student}",${total.toFixed(1)},${vanTotal.toFixed(1)},${hoaTotal.toFixed(1)},${lyTotal.toFixed(1)},${sinhTotal.toFixed(1)}\n`;
+        }
+      });
+
+      // Create download
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      
+      const now = new Date();
+      const filename = `BangDiemCong_Lop11A1_${now.getDate()}-${now.getMonth() + 1}-${now.getFullYear()}.csv`;
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('✅ Đã tải xuống file Excel!');
+    }
+
+    // Make functions available globally
+    window.deleteRecord = deleteRecord;
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9bb5e3f40275ce69',t:'MTc2Nzk4MjIxNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
