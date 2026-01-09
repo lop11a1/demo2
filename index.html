@@ -263,7 +263,7 @@
        👥
       </div>
       <h3 class="text-xl md:text-2xl font-bold mb-2" style="color: #1a1a2e;">Chọn học sinh để xem chi tiết</h3>
-      <p class="text-sm md:text-base" style="color: #666;">Chọn học sinh t    danh sách để xem điểm cộng của các môn</p>
+      <p class="text-sm md:text-base" style="color: #666;">Chọn học sinh t��� danh sách để xem điểm cộng của các môn</p>
      </div>
     </div>
    </div>
@@ -292,14 +292,14 @@
 
     // Predefined student list
     const studentList = [
-      'HUỲNH PHÚC AN',
+      'HU���NH PHÚC AN',
       'PHÙ LÝ GIA AN',
       'LÊ THANH QUẾ ANH',
       'NGUYỄN NGỌC TRÂM ANH',
       'NGUYỄN HUỲNH GIA BẢO',
       'VŨ HOÀNG GIA CÁT',
       'TRẦN NGỌC MINH CHÂU',
-      'TR  N MINH DUY',
+      'TR��N MINH DUY',
       'NGUYỄN HOÀNG ĐẠT',
       'NGÔ MINH ĐÔNG',
       'NGUYỄN NGỌC ĐỨC',
@@ -664,7 +664,7 @@
       const submitBtn = document.getElementById('submit-btn');
       submitBtn.disabled = true;
       submitBtn.style.opacity = '0.6';
-      submitBtn.innerHTML = '⏳ Đang l  u...';
+      submitBtn.innerHTML = '⏳ Đang l��u...';
 
       let successCount = 0;
       
@@ -778,7 +778,7 @@
       const sorted = [...records].sort((a, b) => new Date(b.date) - new Date(a.date));
 
       container.innerHTML = sorted.map(record => `
-        <div class="record-item p-3 md:p-4 rounded-xl" style="background: #f8f9fa; border-left: 4px solid #667eea;" data-record-id="${record.__backendId}">
+        <div class="record-item p-3 md:p-4 rounded-xl" style="background: #f8f9fa; border-left: 4px solid #667eea;" data-record-id="${record.id}">
           <div class="flex items-start justify-between gap-2 md:gap-3">
             <div class="flex-1 min-w-0">
               <div class="flex flex-wrap items-center gap-2 md:gap-3 mb-2">
@@ -787,17 +787,17 @@
               </div>
               ${record.note ? `<p class="text-xs md:text-base" style="color: #666;">${record.note}</p>` : ''}
             </div>
-            <button class="delete-btn px-2 md:px-3 py-1 md:py-2 rounded-lg text-xs md:text-sm font-bold text-white transition-all whitespace-nowrap flex-shrink-0" style="background: #f5576c;" onclick="deleteRecord('${record.__backendId}')">Xóa</button>
+            <button class="delete-btn px-2 md:px-3 py-1 md:py-2 rounded-lg text-xs md:text-sm font-bold text-white transition-all whitespace-nowrap flex-shrink-0" style="background: #f5576c;" onclick="deleteRecord('${record.id}')">Xóa</button>
           </div>
         </div>
       `).join('');
     }
 
-    async function deleteRecord(backendId) {
-      const record = allRecords.find(r => r.__backendId === backendId);
+    async function deleteRecord(recordId) {
+      const record = allRecords.find(r => r.id === recordId);
       if (!record) return;
 
-      const recordElement = document.querySelector(`[data-record-id="${backendId}"]`);
+      const recordElement = document.querySelector(`[data-record-id="${recordId}"]`);
       if (!recordElement) return;
 
       const deleteBtn = recordElement.querySelector('.delete-btn');
@@ -806,10 +806,10 @@
       deleteBtn.textContent = 'Xác nhận?';
       deleteBtn.style.opacity = '1';
       
-      const confirmDelete = async () => {
-        const result = await window.dataSdk.delete(record);
-        if (result.isOk) {
+      const confirmDelete = () => {
+        if (deleteRecordById(recordId)) {
           showToast('✅ Đã xóa bản ghi!');
+          refreshUI();
         } else {
           showToast('❌ Lỗi khi xóa!');
         }
@@ -871,7 +871,7 @@
       let csv = '\uFEFF'; // UTF-8 BOM
       
       // Export by subject
-      const subjects = ['V    n', 'Hóa', 'Lý', 'Sinh'];
+      const subjects = ['V����n', 'Hóa', 'Lý', 'Sinh'];
       
       subjects.forEach(subject => {
         const subjectRecords = allRecords.filter(r => r.subject === subject);
@@ -940,5 +940,5 @@
     // Make functions available globally
     window.deleteRecord = deleteRecord;
   </script>
- <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9bb5e3f40275ce69',t:'MTc2Nzk4MjIxNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9bb5ef0be37dfc0c',t:'MTc2Nzk4MjY3MS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
